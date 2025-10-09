@@ -10,20 +10,28 @@ import (
 )
 
 // App represents the main application
+// It controls the verbosity of logging and tracks the number of processed items.
 type App struct {
+    // Toggle verbose logging for more detailed output.
     Verbose       bool
+    // The number of items processed so far.
     ProcessedCount int
 }
 
 // ProcessResult represents processing results
+// It contains success status, a message, optional data, and a timestamp.
 type ProcessResult struct {
+    // Whether the processing was successful.
     Success   bool        `json:"success"`
+    // A human-readable message about the processing result.
     Message   string      `json:"message"`
+    // Optional data returned from the processing.
     Data      interface{} `json:"data,omitempty"`
+    // Timestamp when the processing result was generated.
     Timestamp time.Time   `json:"timestamp"`
 }
 
-// NewApp creates a new application instance
+// NewApp creates a new application instance with the given verbosity level.
 func NewApp(verbose bool) *App {
     return &App{
         Verbose:       verbose,
@@ -32,12 +40,13 @@ func NewApp(verbose bool) *App {
 }
 
 // Run executes the main application logic
+// It processes input data from a file or default test data, and writes the result to an output file or prints it.
 func (a *App) Run(inputFile, outputFile string) error {
     if a.Verbose {
         log.Println("Starting VaultStrategy processing...")
     }
 
-    // Read input data
+    // Read input data from a file or use default test data.
     var inputData string
     if inputFile != "" {
         if a.Verbose {
@@ -55,19 +64,19 @@ func (a *App) Run(inputFile, outputFile string) error {
         }
     }
 
-    // Process the data
+    // Process the input data.
     result, err := a.Process(inputData)
     if err != nil {
         return fmt.Errorf("processing failed: %w", err)
     }
 
-    // Generate output
+    // Marshal the processing result to JSON.
     output, err := json.MarshalIndent(result, "", "  ")
     if err != nil {
         return fmt.Errorf("failed to marshal result: %w", err)
     }
 
-    // Save or print output
+    // Save or print the output.
     if outputFile != "" {
         if a.Verbose {
             log.Printf("Writing results to: %s", outputFile)
@@ -77,43 +86,12 @@ func (a *App) Run(inputFile, outputFile string) error {
             return fmt.Errorf("failed to write output file: %w", err)
         }
     } else {
+        // Print the result to the console instead of saving to a file.
+        if a.Verbose {
+            log.Println("Printing results to console...")
+        }
         fmt.Println(string(output))
     }
 
-    if a.Verbose {
-        log.Printf("Processing complete. Total processed: %d", a.ProcessedCount)
-    }
-
     return nil
-}
-
-// Process handles the core data processing
-func (a *App) Process(data string) (*ProcessResult, error) {
-    if a.Verbose {
-        log.Printf("Processing data of length: %d", len(data))
-    }
-
-    // Simulate processing
-    a.ProcessedCount++
-
-    result := &ProcessResult{
-        Success:   true,
-        Message:   fmt.Sprintf("Successfully processed item #%d", a.ProcessedCount),
-        Data: map[string]interface{}{
-            "length":       len(data),
-            "processed_at": time.Now().Format(time.RFC3339),
-            "item_number":  a.ProcessedCount,
-        },
-        Timestamp: time.Now(),
-    }
-
-    return result, nil
-}
-
-// GetStats returns application statistics
-func (a *App) GetStats() map[string]interface{} {
-    return map[string]interface{}{
-        "processed_count": a.ProcessedCount,
-        "verbose":        a.Verbose,
-    }
 }
